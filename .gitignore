@@ -1,0 +1,24 @@
+# General
+.DS_Store
+.vscode/
+.idea/
+
+# Node
+node_modules/
+npm-debug.log*
+
+# Flutter
+customer_app/build/
+customer_app/.dart_tool/
+customer_app/.flutter-plugins
+customer_app/.flutter-plugins-dependencies
+driver_app/build/
+driver_app/.dart_tool/
+driver_app/.flutter-plugins
+driver_app/.flutter-plugins-dependencies
+
+# Backend
+backend/node_modules/
+backend/dist/
+backend/.env
+backend/logs/
