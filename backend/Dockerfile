@@ -2,7 +2,7 @@ FROM node:18-bullseye
 
 # Install MySQL and Supervisor
 RUN apt-get update && apt-get install -y \
-    mysql-server \
+    default-mysql-server \
     supervisor \
     dumb-init \
     && rm -rf /var/lib/apt/lists/*
@@ -29,7 +29,7 @@ RUN chmod +x /start.sh
 ENV DB_HOST=localhost
 ENV DB_PORT=3306
 ENV DB_USERNAME=loadshare
-ENV DB_PASSWORD=password
+# ENV DB_PASSWORD=password 
 ENV DB_NAME=loadshare
 
 EXPOSE 3000 3306

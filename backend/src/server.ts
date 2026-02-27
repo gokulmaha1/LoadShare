@@ -9,8 +9,16 @@ dotenv.config();
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+import authRoutes from "./routes/authRoutes";
+import userRoutes from "./routes/userRoutes";
+import driverRoutes from "./routes/driverRoutes";
+
 app.use(cors());
 app.use(express.json());
+
+app.use("/api/auth", authRoutes);
+app.use("/api/users", userRoutes);
+app.use("/api/drivers", driverRoutes);
 
 app.get("/", (req, res) => {
     res.send("LoadShare API is running");

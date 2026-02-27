@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'dart:convert';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class AuthScreen extends StatefulWidget {
   const AuthScreen({Key? key}) : super(key: key);
@@ -11,18 +14,66 @@ class _AuthScreenState extends State<AuthScreen> {
   final _phoneController = TextEditingController();
   final _otpController = TextEditingController();
   bool _otpSent = false;
+  bool _isLoading = false;
 
-  void _sendOtp() {
-    setState(() {
-      _otpSent = true;
-    });
-    // TODO: Integrate API
+  Future<void> _sendOtp() async {
+    setState(() => _isLoading = true);
+    try {
+      final response = await http.post(
+        Uri.parse('http://10.0.2.2:3000/api/auth/send-otp'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'phone': _phoneController.text, 'type': 'customer'}),
+      );
+      
+      if (response.statusCode == 200) {
+        setState(() => _otpSent = true);
+      } else {
+        _showError('Failed to send OTP');
+      }
+    } catch (e) {
+      _showError('Network error');
+    } finally {
+      setState(() => _isLoading = false);
+    }
   }
 
-  void _verifyOtp() {
-    // TODO: Integrate API
-    // Navigate to Home
-    Navigator.pushReplacementNamed(context, '/home');
+  Future<void> _verifyOtp() async {
+    setState(() => _isLoading = true);
+    try {
+      final response = await http.post(
+        Uri.parse('http://10.0.2.2:3000/api/auth/verify-otp'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'phone': _phoneController.text,
+          'otp': _otpController.text,
+          'type': 'customer'
+        }),
+      );
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        final token = data['data']['token'];
+        
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString('jwt_token', token);
+        
+        if (mounted) {
+          Navigator.pushReplacementNamed(context, '/home');
+        }
+      } else {
+        _showError('Invalid OTP');
+      }
+    } catch (e) {
+      _showError('Network error');
+    } finally {
+      setState(() => _isLoading = false);
+    }
+  }
+
+  void _showError(String message) {
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    }
   }
 
   @override
@@ -56,8 +107,8 @@ class _AuthScreenState extends State<AuthScreen> {
                 ),
                 const SizedBox(height: 16),
                 ElevatedButton(
-                  onPressed: _sendOtp,
-                  child: const Text('Get OTP'),
+                  onPressed: _isLoading ? null : _sendOtp,
+                  child: _isLoading ? const CircularProgressIndicator() : const Text('Get OTP'),
                 ),
               ] else ...[
                 TextField(
@@ -69,8 +120,8 @@ class _AuthScreenState extends State<AuthScreen> {
                 ),
                 const SizedBox(height: 16),
                 ElevatedButton(
-                  onPressed: _verifyOtp,
-                  child: const Text('Verify & Login'),
+                  onPressed: _isLoading ? null : _verifyOtp,
+                  child: _isLoading ? const CircularProgressIndicator() : const Text('Verify & Login'),
                 ),
               ],
             ],
